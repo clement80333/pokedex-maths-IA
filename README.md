@@ -16,9 +16,11 @@ Application tkinter (`python main.py`) avec les onglets :
 pip install -r requirements.txt
 ```
 
-## Entraîner les modèles d'images (une fois, quelques minutes)
+## Modèles d'images
 
-Le fichier `modeles_images.joblib` est trop lourd pour GitHub, il faut le générer :
+Les modèles déjà entraînés sont dans `modeles_images/` (un fichier par forêt aléatoire) : l'appli marche directement après `pip install`.
+
+`caracteristiques_images.npz` contient les caractéristiques des 16 074 images (doublons retirés) : le script et le notebook le réutilisent, donc pas besoin des images pour les relancer. Pour tout recalculer depuis les images, supprimer ce fichier puis :
 
 ```
 python entrainer_modeles_images.py "chemin/vers/Projet/données/pokemon"

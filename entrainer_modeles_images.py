@@ -12,7 +12,7 @@ Images First Generation »). Le script :
 3. compare KPPV, régression logistique et forêt aléatoire selon deux
    protocoles (images inédites / Pokémon inédits) ;
 4. entraîne les modèles retenus sur toutes les images et les enregistre dans
-   modeles_images.joblib, lu par l'application.
+   le dossier modeles_images/, lu par l'application.
 
 Toutes les fonctions sont aussi utilisées par le notebook niveaux_2_3.ipynb.
 """
@@ -37,7 +37,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from pokedex_vision import (
-    FICHIER_MODELES,
+    DOSSIER_MODELES,
     extraire_caracteristiques,
     lister_images,
     signature_doublon,
@@ -284,20 +284,23 @@ def entrainer_final(X, noms, table_types, resultats=None):
 
     identification = foret_finale().fit(X, noms)
     type1, type2 = entrainer_types_direct(foret_finale(), X, noms, table_types)
-    joblib.dump(
-        {
-            "identification": identification,
-            "type1": type1,
-            "type2": type2,
+    DOSSIER_MODELES.mkdir(exist_ok=True)
+    fichiers = {
+        "identification": identification,
+        "type1": type1,
+        "type2": type2,
+        "infos": {
             "types_par_pokemon": {n: table_types[n] for n in set(noms)},
             "resultats": scores,
             "comparaison": resultats or [],
         },
-        FICHIER_MODELES,
-        compress=3,
-    )
-    taille = FICHIER_MODELES.stat().st_size / 1e6
-    print(f"Modèles enregistrés dans {FICHIER_MODELES.name} ({taille:.0f} Mo)")
+    }
+    for nom, objet in fichiers.items():
+        joblib.dump(objet, DOSSIER_MODELES / f"{nom}.joblib", compress=3)
+    taille = sum(
+        (DOSSIER_MODELES / f"{nom}.joblib").stat().st_size for nom in fichiers
+    ) / 1e6
+    print(f"Modèles enregistrés dans {DOSSIER_MODELES.name}/ ({taille:.0f} Mo)")
     print(scores)
 
 

@@ -112,7 +112,7 @@ class ImageAnalysisView(tk.Frame):
 
                 if not ModelesImages.disponible():
                     raise FileNotFoundError(
-                        "modeles_images.joblib introuvable : lancez d'abord "
+                        "dossier modeles_images/ incomplet : lancez d'abord "
                         "« python entrainer_modeles_images.py »."
                     )
                 resultat.put((ModelesImages(), None))

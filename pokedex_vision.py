@@ -23,7 +23,9 @@ TAILLE = 96
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp"}
 # Certains dossiers du dataset Kaggle n'ont pas le même nom que dans le CSV.
 ALIAS_DOSSIERS = {"MrMime": "Mr. Mime", "Farfetchd": "Farfetch'd"}
-FICHIER_MODELES = Path(__file__).with_name("modeles_images.joblib")
+# Un fichier par modèle (chaque fichier reste sous la limite de 100 Mo de GitHub).
+DOSSIER_MODELES = Path(__file__).with_name("modeles_images")
+FICHIERS_MODELES = ("identification", "type1", "type2", "infos")
 
 
 def ouvrir_image(source):
@@ -124,19 +126,22 @@ def signature_doublon(source):
 class ModelesImages:
     """Charge les modèles entraînés par entrainer_modeles_images.py et prédit."""
 
-    def __init__(self, chemin=FICHIER_MODELES):
+    def __init__(self, dossier=DOSSIER_MODELES):
         import joblib
 
-        contenu = joblib.load(chemin)
-        self.identification = contenu["identification"]
-        self.type1 = contenu["type1"]
-        self.type2 = contenu["type2"]
-        self.types_par_pokemon = contenu["types_par_pokemon"]
-        self.resultats = contenu.get("resultats", {})
+        dossier = Path(dossier)
+        self.identification = joblib.load(dossier / "identification.joblib")
+        self.type1 = joblib.load(dossier / "type1.joblib")
+        self.type2 = joblib.load(dossier / "type2.joblib")
+        infos = joblib.load(dossier / "infos.joblib")
+        self.types_par_pokemon = infos["types_par_pokemon"]
+        self.resultats = infos.get("resultats", {})
 
     @staticmethod
-    def disponible(chemin=FICHIER_MODELES):
-        return Path(chemin).is_file()
+    def disponible(dossier=DOSSIER_MODELES):
+        return all(
+            (Path(dossier) / f"{nom}.joblib").is_file() for nom in FICHIERS_MODELES
+        )
 
     @staticmethod
     def _classement(modele, x):
