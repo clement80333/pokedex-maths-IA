@@ -5,9 +5,14 @@ from tkinter import messagebox
 from pokedex_data import PokedexData
 from pokedex_ui import PokedexApp
 
+try:  # glisser-déposer d'images (niveau 3), optionnel
+    from tkinterdnd2 import TkinterDnD
+except ImportError:
+    TkinterDnD = None
+
 
 def main():
-    fenetre = tk.Tk()
+    fenetre = TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
 
     try:
         donnees = PokedexData()

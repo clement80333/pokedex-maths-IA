@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+modeles_images.joblib
+caracteristiques_images.npz
