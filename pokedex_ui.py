@@ -8,8 +8,10 @@ from pokedex_data import SORT_COLUMNS, STAT_COLUMNS
 from pokedex_classification_view import ClassificationView
 from pokedex_clustering_view import ClusteringView
 from pokedex_filter_dialog import FilterDialog
+from pokedex_image_view import ImageAnalysisView
 from pokedex_images import PokemonImageService
 from pokedex_stats_view import AverageStatsView
+from pokedex_types_view import TypesView
 
 BG = "#f1f3f5"
 WHITE = "#ffffff"
@@ -206,6 +208,17 @@ class PokedexApp:
             self.vue_classification, text="  Classification  "
         )
         self.onglets.add(self.vue_clustering, text="  Clustering  ")
+        self.vue_types = TypesView(
+            self.onglets, self.donnees, ouvrir_fiche=self.ouvrir_fiche
+        )
+        self.vue_image = ImageAnalysisView(
+            self.onglets, self.donnees,
+            self.vue_classification.classificateur,
+            ouvrir_fiche=self.ouvrir_fiche, couleurs_types=TYPE_COLORS,
+        )
+        self.onglets.add(self.vue_types, text="  Par type  ")
+        self.onglets.add(self.vue_image, text="  Analyse d'image  ")
+        self.page_pokedex = page_pokedex
 
         filtres = tk.Frame(page_pokedex, bg=WHITE, padx=18, pady=14)
         filtres.pack(fill="x", pady=(0, 12))
@@ -410,6 +423,25 @@ class PokedexApp:
 
         self.compteur.config(text=f"{len(self.resultats)} Pokémon")
         self.afficher_fiche_actuelle()
+
+    def ouvrir_fiche(self, pokemon):
+        """Affiche la fiche d'un Pokémon dans l'onglet Pokédex."""
+        self.recherche.set("")
+        for filtres in (
+            self.filtres_types,
+            self.filtres_generations,
+            self.filtres_legendaire,
+        ):
+            for variable in filtres.values():
+                variable.set(False)
+        self.actualiser_liste()
+        if pokemon in self.resultats:
+            self.index_actuel = self.resultats.index(pokemon)
+            self.liste.selection_clear(0, tk.END)
+            self.liste.selection_set(self.index_actuel)
+            self.liste.see(self.index_actuel)
+            self.afficher_fiche_actuelle()
+        self.onglets.select(self.page_pokedex)
 
     def selectionner_pokemon(self, _event):
         selection = self.liste.curselection()

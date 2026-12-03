@@ -1,0 +1,6 @@
+numpy
+scikit-learn
+pillow
+joblib
+tkinterdnd2      # optionnel : glisser-déposer d'images
+matplotlib       # pour le notebook
