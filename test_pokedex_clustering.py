@@ -15,7 +15,7 @@ def _pokemon(numero, nom, type_pokemon, base):
             colonne: str(base + index)
             for index, colonne in enumerate(colonnes)
         },
-        "Generation": "1",
+        "Generation": str(1 + (numero - 1) // 2),
         "Legendary": "False",
     }
 
@@ -31,22 +31,30 @@ class PokemonClusteringTests(unittest.TestCase):
         self.clustering = PokemonClustering(self.pokemon)
 
     def test_features_standardise_stats_and_encode_types(self):
-        dimension_stats = len(STAT_COLUMNS)
+        nombre_variables_numeriques = len(STAT_COLUMNS) + 1
+        index_generation = self.clustering.noms_features.index("Generation")
         index_herbe = self.clustering.noms_features.index("Type : Grass")
         index_eau = self.clustering.noms_features.index("Type : Water")
 
-        self.assertEqual(len(self.clustering.vecteurs[0]), 8)
+        self.assertEqual(len(self.clustering.vecteurs[0]), 9)
         self.assertNotIn("Name", self.clustering.noms_features)
         self.assertNotIn("#", self.clustering.noms_features)
-        self.assertNotIn("Generation", self.clustering.noms_features)
+        self.assertIn("Generation", self.clustering.noms_features)
         self.assertNotIn("Legendary", self.clustering.noms_features)
+        self.assertEqual(self.clustering.vecteurs[0][index_generation], -1.0)
+        self.assertEqual(self.clustering.vecteurs[2][index_generation], 1.0)
         self.assertEqual(self.clustering.vecteurs[0][index_herbe], 1.0)
         self.assertEqual(self.clustering.vecteurs[0][index_eau], 0.0)
         self.assertEqual(self.clustering.vecteurs[2][index_herbe], 0.0)
         self.assertEqual(self.clustering.vecteurs[2][index_eau], 1.0)
         for vecteur in self.clustering.vecteurs:
-            self.assertTrue(all(valeur in (0.0, 1.0) for valeur in vecteur[6:]))
-        for index in range(dimension_stats):
+            self.assertTrue(
+                all(
+                    valeur in (0.0, 1.0)
+                    for valeur in vecteur[nombre_variables_numeriques:]
+                )
+            )
+        for index in range(nombre_variables_numeriques):
             self.assertAlmostEqual(
                 sum(vecteur[index] for vecteur in self.clustering.vecteurs),
                 0.0,
@@ -65,6 +73,14 @@ class PokemonClusteringTests(unittest.TestCase):
                 for groupe in analyse["groupes"]
             )
         )
+        for groupe in analyse["groupes"]:
+            self.assertAlmostEqual(
+                groupe["generation_moyenne"],
+                sum(
+                    int(individu["Generation"])
+                    for individu in groupe["membres"]
+                ) / groupe["nombre"],
+            )
         self.assertGreater(analyse["silhouette"], 0)
         self.assertIs(analyse, self.clustering.analyser(2))
         with self.assertRaises(ValueError):
@@ -121,6 +137,23 @@ class PokemonClusteringTests(unittest.TestCase):
                 self.assertAlmostEqual(
                     produit[dimension], valeur * vecteur[dimension]
                 )
+
+    def test_optimal_k_combines_inertia_elbow_and_silhouette(self):
+        analyses = {
+            2: {"inertie": 100.0, "silhouette": 0.4},
+            3: {"inertie": 50.0, "silhouette": 0.8},
+            4: {"inertie": 42.0, "silhouette": 0.7},
+            5: {"inertie": 38.0, "silhouette": 0.6},
+            6: {"inertie": 35.0, "silhouette": 0.5},
+        }
+
+        recommandations = (
+            PokemonClustering.determiner_nombre_clusters_optimal(analyses)
+        )
+
+        self.assertEqual(recommandations["inertie"], 3)
+        self.assertEqual(recommandations["silhouette"], 3)
+        self.assertEqual(recommandations["optimal"], 3)
 
 
 if __name__ == "__main__":

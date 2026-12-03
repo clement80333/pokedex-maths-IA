@@ -7,7 +7,7 @@ from pokedex_data import STAT_COLUMNS
 
 
 class PokemonClustering:
-    """K-moyennes reproductible sur les stats normalisées et les types."""
+    """K-moyennes sur stats, génération standardisée et types encodés."""
 
     GRAINE = 42
     NOMBRE_INITIALISATIONS = 2
@@ -28,9 +28,12 @@ class PokemonClustering:
         self.types = [
             types[cle] for cle in sorted(types)
         ]
-        self.noms_features = [
+        self.colonnes_numeriques = [
             colonne for _, colonne in STAT_COLUMNS
-        ] + [f"Type : {nom}" for nom in self.types]
+        ] + ["Generation"]
+        self.noms_features = self.colonnes_numeriques + [
+            f"Type : {nom}" for nom in self.types
+        ]
         self.moyennes, self.ecarts_types, self.vecteurs = (
             self._preparer_vecteurs()
         )
@@ -42,14 +45,14 @@ class PokemonClustering:
         self.analyses = {}
 
     def _preparer_vecteurs(self):
-        """Standardise les stats et ajoute un indicateur binaire par type."""
+        """Standardise stats et génération, puis ajoute un indicateur par type."""
         statistiques = [
-            [float(individu[colonne]) for _, colonne in STAT_COLUMNS]
+            [float(individu[colonne]) for colonne in self.colonnes_numeriques]
             for individu in self.pokemon
         ]
         moyennes = [
             sum(vecteur[index] for vecteur in statistiques) / len(statistiques)
-            for index in range(len(STAT_COLUMNS))
+            for index in range(len(self.colonnes_numeriques))
         ]
         ecarts_types = [
             math.sqrt(
@@ -93,6 +96,72 @@ class PokemonClustering:
                 nombre_clusters
             )
         return self.analyses[nombre_clusters]
+
+    @staticmethod
+    def determiner_nombre_clusters_optimal(analyses):
+        """Combine le coude de l'inertie et le meilleur score silhouette."""
+        nombres = sorted(analyses)
+        if not nombres:
+            raise ValueError("Aucune analyse de clusters n'est disponible.")
+
+        meilleur_silhouette = max(
+            nombres,
+            key=lambda nombre: (
+                analyses[nombre]["silhouette"],
+                -nombre,
+            ),
+        )
+        inerties = [analyses[nombre]["inertie"] for nombre in nombres]
+        ecart_inertie = max(inerties) - min(inerties)
+        k_coude = None
+        if len(nombres) >= 3 and ecart_inertie > 0:
+            premier, dernier = nombres[0], nombres[-1]
+            distance_corde = []
+            for nombre in nombres[1:-1]:
+                x = (nombre - premier) / (dernier - premier)
+                y = (
+                    max(inerties) - analyses[nombre]["inertie"]
+                ) / ecart_inertie
+                distance_corde.append((abs(y - x), nombre))
+            k_coude = max(distance_corde, key=lambda element: (
+                element[0], -element[1]
+            ))[1]
+
+        rang_silhouette = {
+            nombre: rang
+            for rang, nombre in enumerate(sorted(
+                nombres,
+                key=lambda valeur: (
+                    -analyses[valeur]["silhouette"], valeur
+                ),
+            ))
+        }
+        rang_coude = {
+            nombre: rang
+            for rang, nombre in enumerate(sorted(
+                nombres,
+                key=lambda valeur: (
+                    abs(valeur - k_coude)
+                    if k_coude is not None else 0,
+                    -analyses[valeur]["silhouette"],
+                    valeur,
+                ),
+            ))
+        }
+        nombre_optimal = min(
+            nombres,
+            key=lambda nombre: (
+                rang_silhouette[nombre] + rang_coude[nombre],
+                rang_silhouette[nombre],
+                -analyses[nombre]["silhouette"],
+                nombre,
+            ),
+        )
+        return {
+            "inertie": k_coude,
+            "silhouette": meilleur_silhouette,
+            "optimal": nombre_optimal,
+        }
 
     def _calculer_analyse(self, nombre_clusters):
         meilleur = None
@@ -155,6 +224,9 @@ class PokemonClustering:
                 "centre": centre,
                 "centre_stats": centre_stats,
                 "centre_pca": self._projeter_pca(centre),
+                "generation_moyenne": sum(
+                    float(individu["Generation"]) for individu in groupe
+                ) / len(groupe),
                 "stats_moyennes": statistiques_moyennes,
                 "representatif": self.pokemon[representant_index],
                 "representatif_pca": self.projection_pca[representant_index],
