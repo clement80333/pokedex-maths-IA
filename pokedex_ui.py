@@ -6,6 +6,7 @@ from tkinter import ttk
 
 from pokedex_data import SORT_COLUMNS, STAT_COLUMNS
 from pokedex_classification_view import ClassificationView
+from pokedex_clustering_view import ClusteringView
 from pokedex_filter_dialog import FilterDialog
 from pokedex_image_view import ImageAnalysisView
 from pokedex_images import PokemonImageService
@@ -200,11 +201,13 @@ class PokedexApp:
         self.vue_classification = ClassificationView(
             self.onglets, self.pokedex
         )
+        self.vue_clustering = ClusteringView(self.onglets, self.pokedex)
         self.onglets.add(page_pokedex, text="  Pokédex  ")
         self.onglets.add(self.vue_moyennes, text="  Moyennes par type  ")
         self.onglets.add(
             self.vue_classification, text="  Classification  "
         )
+        self.onglets.add(self.vue_clustering, text="  Clustering  ")
         self.vue_types = TypesView(
             self.onglets, self.donnees, ouvrir_fiche=self.ouvrir_fiche
         )

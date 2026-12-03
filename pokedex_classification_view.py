@@ -19,29 +19,64 @@ class ClassificationView(tk.Frame):
 
     def __init__(self, parent, pokedex):
         """Crée le classificateur, ses modèles évalués et le formulaire."""
-        super().__init__(parent, bg=BG, padx=22, pady=20)
+        super().__init__(parent, bg=BG)
         self.classificateur = PokemonClassifier(pokedex)
         self.cible = tk.StringVar(value="Légendaire")
         self.champs_stats = {}
         self.evaluations = {}
         self.evaluation_labels = {}
         self.resultat_labels = {}
+        self.canvas_defilement = tk.Canvas(
+            self, bg=BG, highlightthickness=0,
+        )
+        self.barre_defilement = ttk.Scrollbar(
+            self, orient="vertical", command=self.canvas_defilement.yview,
+        )
+        self.canvas_defilement.configure(
+            yscrollcommand=self.barre_defilement.set,
+        )
+        self.barre_defilement.pack(side="right", fill="y")
+        self.canvas_defilement.pack(side="left", fill="both", expand=True)
+        self.contenu_defilant = tk.Frame(
+            self.canvas_defilement, bg=BG, padx=22, pady=20,
+        )
+        self._fenetre_contenu = self.canvas_defilement.create_window(
+            (0, 0), window=self.contenu_defilant, anchor="nw",
+        )
+        self.contenu_defilant.bind(
+            "<Configure>", self._actualiser_zone_defilement,
+        )
+        self.canvas_defilement.bind(
+            "<Configure>", self._ajuster_largeur_contenu,
+        )
         self._creer_interface()
         self._afficher_evaluations()
+
+    def _actualiser_zone_defilement(self, _event):
+        self.canvas_defilement.configure(
+            scrollregion=self.canvas_defilement.bbox("all"),
+        )
+
+    def _ajuster_largeur_contenu(self, event):
+        self.canvas_defilement.itemconfigure(
+            self._fenetre_contenu, width=event.width,
+        )
 
     def _creer_interface(self):
         """Construit les commandes, la saisie des stats et la zone de résultat."""
         tk.Label(
-            self, text="CLASSIFICATION PAR STATISTIQUES",
+            self.contenu_defilant, text="CLASSIFICATION PAR STATISTIQUES",
             font=("Segoe UI", 20, "bold"), fg=NAVY, bg=BG
         ).pack(anchor="w")
         tk.Label(
-            self,
+            self.contenu_defilant,
             text="Saisissez les six statistiques de base pour estimer une classe.",
             font=("Segoe UI", 10), fg=MUTED, bg=BG
         ).pack(anchor="w", pady=(4, 16))
 
-        cadre_cible = tk.Frame(self, bg=WHITE, padx=16, pady=14)
+        cadre_cible = tk.Frame(
+            self.contenu_defilant, bg=WHITE, padx=16, pady=14
+        )
         cadre_cible.pack(fill="x", pady=(0, 12))
         tk.Label(
             cadre_cible, text="À deviner",
@@ -78,7 +113,7 @@ class ClassificationView(tk.Frame):
         self.graine_label.pack(side="right", padx=(8, 0))
 
         cadre_stats = tk.LabelFrame(
-            self, text="Statistiques de base (0 à 255)",
+            self.contenu_defilant, text="Statistiques de base (0 à 255)",
             font=("Segoe UI", 10, "bold"), fg=NAVY, bg=WHITE,
             padx=18, pady=16
         )
@@ -96,7 +131,7 @@ class ClassificationView(tk.Frame):
                 font=("Segoe UI", 11), justify="center",
             ).grid(row=ligne, column=colonne * 2 + 1, sticky="w", padx=(0, 24))
 
-        self.onglets_modeles = ttk.Notebook(self)
+        self.onglets_modeles = ttk.Notebook(self.contenu_defilant)
         self.onglets_modeles.pack(fill="both", expand=True, pady=(14, 0))
         for nom_modele in PokemonClassifier.MODELES:
             page = tk.Frame(
@@ -139,7 +174,7 @@ class ClassificationView(tk.Frame):
             )
             self.resultat_labels[nom_modele].pack(anchor="w")
         tk.Label(
-            self,
+            self.contenu_defilant,
             text=(
                 "« Changer le jeu d'entraînement » tire une nouvelle "
                 "répartition stratifiée : 80 % entraînement et 20 % test. "

@@ -86,9 +86,9 @@ class AverageStatsView(tk.Frame):
         tk.Label(
             self,
             text="Les doubles types comptent dans chaque type ; "
-                 "les quatre lignes « Groupe statistique » viennent du "
-                 "clustering k-moyennes ; « Légendaires » regroupe les "
-                 "Pokémon légendaires.",
+                 "les groupes statistiques de ce tableau utilisent les six "
+                 "stats ; l’onglet « Clustering » ajoute aussi les types. "
+                 "« Légendaires » regroupe les Pokémon légendaires.",
             font=("Segoe UI", 9, "italic"), fg=MUTED, bg=BG
         ).pack(anchor="w", pady=(12, 0))
 
